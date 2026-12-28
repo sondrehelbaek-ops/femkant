@@ -53,6 +53,12 @@ li.pl button:not(.alt):not(.die):not(.cell){background:none;color:var(--ink);box
 details{background:var(--card);border-radius:20px;padding:14px 18px}summary{font-weight:800;cursor:pointer;min-height:28px}details ul{list-style:disc;padding:10px 0 0 20px}
 #err{position:fixed;left:12px;right:12px;bottom:14px;margin:auto;max-width:460px;background:#21163a;color:#fff;border-radius:14px;padding:13px 18px;font-weight:600;text-align:center;z-index:5}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* fullskjermvalg */
+#over{position:fixed;inset:0;z-index:4;background:var(--card);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px 14px}
+#over>div{min-height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column;gap:16px}
+#over .otime{align-self:flex-end;font-size:20px}#over .otime.low{color:#ff9c96}#over h2{font-size:clamp(26px,7vw,36px);text-align:center}#over p{text-align:center}
+#over .big{flex:1 1 0;min-height:104px;font-size:clamp(24px,6.5vw,34px);line-height:1.15;display:grid;place-content:center;text-align:center;width:100%;padding:14px}
+#over .big small{font-size:16px;font-weight:600;margin-top:4px}#over .nobox{padding:0;box-shadow:none;background:none}
 /* jul */
 body{background-image:radial-gradient(circle,#fff6 1.6px,transparent 2px),radial-gradient(circle,#fff3 2.4px,transparent 3px),radial-gradient(circle,#fff4 1px,transparent 1.5px);background-size:130px 150px,210px 190px,90px 110px;background-position:20px 60px,90px 20px,50px 90px}
 .card,details{border-radius:10px;box-shadow:inset 0 0 0 2px var(--gold)}.others.card{box-shadow:inset 0 0 0 2px var(--gold)}
@@ -92,26 +98,27 @@ header h1{font-size:25px}.hero h1{font-size:clamp(50px,14vw,84px)}h2{font-size:2
 <li>En full rad gir tallet helt til høyre. Ellers får du 1 poeng per tall i raden.</li>
 <li>Er alle tre feltene i en kolonne med femkant fylt, får du tallet i femkanten som bonus.</li>
 <li>Du ser ikke de andres ark før spillet er ferdig.</li>
-<li>Går tiden ut, kastes alle tre terningene for deg, kastet beholdes, eller du passer. På egen tur gir det bomkast.</li>
+<li>Har du ikke plass til tallet, står du over av deg selv. På egen tur gir det bomkast.</li>
+<li>Går tiden ut, kastes alle tre terningene for deg, kastet beholdes hvis det passer et sted, eller du passer. På egen tur gir det bomkast. Har du trykket på et felt uten å svare, skrives tallet inn.</li>
 <li>Alle kan be om pause. Den starter når flertallet sier ja. Claude og roboter stemmer ikke.</li>
 <li>Spillet slutter når noen har to fulle rader eller fire bomkast. Høyest sum vinner.</li></ul></details>
-</main><div id="err" role="alert" hidden></div>
+</main><div id="over" role="dialog" aria-modal="true" aria-labelledby="oq" hidden></div><div id="err" role="alert" hidden></div>
 <script src="game.js"></script><script>{
 const $=i=>document.getElementById(i),G=Game,FARGE=G.ROWS.map(r=>r.id),PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let S=null,room=null,token=null,es=null,sel=null,chosen=[0,1,2],prevRoll='',prevTurn='',errT,got=0,sent=-1;
+let failAsk=false,overKey='',S=null,room=null,token=null,es=null,sel=null,chosen=[0,1,2],prevRoll='',prevTurn='',errT,got=0,sent=-1;
 const oops=t=>{$('err').textContent=t;$('err').hidden=false;clearTimeout(errT);errT=setTimeout(()=>$('err').hidden=true,3500)};
 async function api(d,extra={}){try{const r=await fetch('api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({do:d,room,token,...extra})}),j=await r.json();if(!r.ok)throw Error(j.error);return j}catch(e){oops(e instanceof TypeError?'Får ikke kontakt med serveren.':e.message)}}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(x,f,c)=>{const b=el('button',c,x);b.onclick=f;return b};
 function connect(r,t){room=r;token=t;store.set('femkant:'+r,t);history.replaceState(null,'','?rom='+r);es?.close();es=new EventSource('events?room='+r+'&token='+t);
  es.onmessage=e=>{S=JSON.parse(e.data);got=performance.now();draw();clock()};
- es.onerror=()=>{if(es.readyState===2){fetch('events?room='+r+'&token='+t).then(x=>{x.body?.cancel();if(x.status===404){es.close();S=null;$('app').hidden=true;$('home').hidden=false;oops('Rommet finnes ikke lenger, eller du er tatt ut av det.')}else setTimeout(()=>connect(r,t),2000)}).catch(()=>setTimeout(()=>connect(r,t),3000))}}}
+ es.onerror=()=>{if(es.readyState===2){fetch('events?room='+r+'&token='+t).then(x=>{x.body?.cancel();if(x.status===404){es.close();S=null;$('app').hidden=true;$('over').hidden=true;$('app').inert=false;$('home').hidden=false;oops('Rommet finnes ikke lenger, eller du er tatt ut av det.')}else setTimeout(()=>connect(r,t),2000)}).catch(()=>setTimeout(()=>connect(r,t),3000))}}}
 async function enter(d){const name=$('name').value.trim();if(!name){$('name').focus();return oops('Skriv inn et navn.')}store.set('femkant:navn',name);const j=await api(d,{name,room:$('code').value.trim().toUpperCase()});if(j)connect(j.room,j.token)}
 function sheet(box,s,o={}){box.replaceChildren(...G.ROWS.map((d,r)=>{const row=el('div','row'),band=el('div','band');band.style.cssText=`grid-column:${d.start+1}/span 10;background:var(--c${r})`;row.append(band);
- d.cells.forEach((c,i)=>{const v=s.rows[r][c],can=o.can?.some(m=>m.r===r&&m.c===c),is=o.sel&&o.sel.r===r&&o.sel.c===c,b=el(o.can?'button':'div','cell'+(d.pent.includes(c)?' pent':'')+(can?' can':'')+(is?' sel':'')+(o.last&&o.last.r===r&&o.last.c===c?' new':''));
+ d.cells.forEach((c,i)=>{const v=s.rows[r][c],can=(o.can||o.hint)?.some(m=>m.r===r&&m.c===c),is=o.sel&&o.sel.r===r&&o.sel.c===c,b=el(o.can?'button':'div','cell'+(d.pent.includes(c)?' pent':'')+(can?' can':'')+(is?' sel':'')+(o.last&&o.last.r===r&&o.last.c===c?' new':''));
   b.style.gridColumn=c+1;b.append(el('b','',v||(is?o.value:'')));
-  if(o.can){b.disabled=!can;b.setAttribute('aria-label',`${FARGE[r]} felt ${i+1}${d.pent.includes(c)?' femkant':''}, kolonne ${c+1}: ${v||'tomt'}`);b.onclick=()=>{sel={r,c};draw()}}row.append(b)});return row}));box.classList.toggle('dim',!!o.can?.length)}
+  if(o.can){b.disabled=!can;b.setAttribute('aria-label',`${FARGE[r]} felt ${i+1}${d.pent.includes(c)?' femkant':''}, kolonne ${c+1}: ${v||'tomt'}`);b.onclick=()=>{sel={r,c};draw()}}row.append(b)});return row}));box.classList.toggle('dim',!!(o.can||o.hint)?.length)}
 function fails(box,n){box.replaceChildren(el('span','tag','Bomkast'),...[0,1,2,3].map(i=>el('s','',i<n?'×':'')));box.setAttribute('aria-label','Bomkast: '+n+' av 4')}
 function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S.players.find(p=>p.id===S.turn),mine=S.turn===S.me;
  $('home').hidden=true;$('app').hidden=false;$('rc').textContent=S.code;const lob=S.phase==='lobby';$('lobby').hidden=!lob;$('game').hidden=lob;
@@ -119,6 +126,7 @@ function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S
   $('plist').replaceChildren(...S.players.map(p=>{const li=el('li','pl');li.append(el('span','',p.name+(p.id===S.me?' (deg)':'')+(p.id===S.host?', vert':'')+(p.online?'':', frakoblet')));if(host&&p.id!==S.me)li.append(btn('Fjern',()=>api('remove',{id:p.id})));return li}));
   $('limit').value=S.limit;$('limit').disabled=!host;$('hostbar').hidden=!host;$('waithost').hidden=host;$('start').disabled=S.players.length<2;$('addbot').disabled=$('addhard').disabled=S.players.length>5;return}
  const over=S.phase==='over',v=S.roll?S.roll.reduce((a,b)=>a+b,0):0,place=S.phase==='place'&&!S.myPick&&!S.paused,can=place?G.legal(me.sheet,S.dice,v):[];
+ if(!place)failAsk=false;
  if(!place||!can.some(m=>sel&&m.r===sel.r&&m.c===sel.c))sel=null;
  $('result').hidden=!over;$('table').hidden=over;
  if(over){const w=S.players.filter(p=>S.winners.includes(p.id));$('win').textContent=w.length>1?'Delt seier: '+w.map(p=>p.name).join(' og '):w[0].id===S.me?'Du vant!':w[0].name+' vant';
@@ -130,10 +138,10 @@ function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S
   for(const k of PIPS[n]||[]){const p=el('i');p.style.gridArea=`${Math.ceil(k/3)}/${(k-1)%3+1}`;b.append(p)}
   b.onclick=()=>{chosen=chosen.includes(d)?chosen.filter(x=>x!==d):[...chosen,d];draw()};return b}));
  $('sum').textContent=v||'';$('sum').hidden=!v;const B=$('btns'),wait=S.players.filter(p=>!p.done);let m='',bs=[];
- if(S.phase==='choose'){m=mine?'Din tur. Trykk på terningene du vil bruke.':act.name+' velger terninger.';if(mine){const b=btn('Kast',()=>api('roll',{dice:chosen}));b.disabled=!chosen.length;bs=[b]}}
- else if(S.phase==='rolled'){m=mine?`Du fikk ${v}. Behold, eller kast om én gang.`:`${act.name} fikk ${v} og tenker.`;if(mine)bs=[btn('Behold '+v,()=>api('keep')),btn('Kast om igjen',()=>api('roll'),'alt')]}
- else if(S.phase==='place'){if(S.myPick){m=(S.myPick.pass?'Du passet. ':`Du skrev ${v}. `)+'Venter på '+wait.map(p=>p.name).join(', ')+'.';bs=[btn('Angre',()=>api('undo'),'alt')]}
-  else{m=can.length?`Hvor vil du skrive ${v}? Trykk på et gult felt.`:`Du har ikke plass til ${v}.`;if(sel)bs.push(btn(`Skriv ${v} i ${FARGE[sel.r]}`,()=>api('pick',{move:sel})));bs.push(btn(mine?'Ta bomkast (−5)':'Pass',()=>api('pick'),'alt'))}}
+ if(S.phase==='choose'){m=(S.last?.by===S.me&&S.last.pick?.pass?`Du fikk bomkast på ${S.last.value}. `:'')+(mine?'Din tur. Trykk på terningene du vil bruke.':act.name+' velger terninger.');if(mine){const b=btn('Kast',()=>api('roll',{dice:chosen}));b.disabled=!chosen.length;bs=[b]}}
+ else if(S.phase==='rolled'){m=mine?`Du fikk ${v}. Behold, eller kast om én gang.`:`${act.name} fikk ${v} og tenker.`;if(mine)bs=[]}
+ else if(S.phase==='place'){if(S.myPick){m=(S.myPick.pass?'Du passet. ':`Du skrev ${v}. `)+'Venter på '+wait.map(p=>p.name).join(', ')+'.';bs=G.legal(me.sheet,S.dice,v).length?[btn('Angre',()=>api('undo'),'alt')]:[]}
+  else{m=can.length?`Hvor vil du skrive ${v}? Trykk på et gult felt.`:`Du har ikke plass til ${v}. `+(mine?'Du får bomkast (−5).':'Du står over.');bs=can.length?[btn(mine?'Ikke skriv (−5)':'Pass',()=>{if(mine){failAsk=true;draw()}else api('pick')},'alt')]:[]}}
  if(S.paused){m='Spillet er på pause.';bs=[]}
  $('msg').textContent=m;B.replaceChildren(...bs);
  const last=S.phase==='choose'||over?S.last?.pick:null;
@@ -142,15 +150,28 @@ function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S
  $('others').className=over?'others':'card';
  $('others').replaceChildren(...(over?S.players.filter(p=>p!==me).map(p=>{const c=el('div','card'),t=el('div','top'),s=el('div','sheet mini'),f=el('div','tag','Bomkast: '+p.sheet.fails+' av 4');t.append(el('b','',p.name),el('span','num pts',p.score.total));sheet(s,p.sheet,{});f.style.marginTop='8px';c.append(t,s,f);return c})
   :[(()=>{const u=el('ul');u.append(...S.players.filter(p=>p!==me).map(p=>{const li=el('li','pl');li.style.paddingRight='14px';li.append(el('span','',p.name),el('span','tag',!p.online?'Frakoblet':S.phase==='place'?(p.done?'Klar':'Tenker'):p.id===S.turn?'Kaster':'Venter'));return li}));return u})()]));
- $('time').hidden=over;$('pausebar').hidden=over;if(!over)drawVote()}
-function drawVote(){const V=S.vote,b=$('pausebar'),by=V&&S.players.find(p=>p.id===V.by),kids=[];
+ $('time').hidden=over;$('pausebar').hidden=over;if(!over)drawVote($('pausebar'));overlay(me,v,can)}
+// Valg som fyller hele skjermen: behold eller kast om, og «er du sikker?»
+function overlay(me,v,can){const O=$('over'),roll=S.phase==='rolled'&&S.turn===S.me&&!S.paused,ask=!S.paused&&(sel||failAsk);
+ if(!roll&&!ask){O.hidden=true;$('app').inert=false;overKey='';return}
+ const big=(t,small,f,bg)=>{const b=btn(t,f,'big');if(small)b.append(el('small','',small));if(bg)b.style.setProperty('background',bg,'important');return b},alt='var(--soft)';
+ const w=el('div'),time=el('span','num otime'),q=el('h2'),s=el('div','sheet'),vote=el('div','line center nobox');q.id='oq';time.id='otime';w.append(time,q);let bs;
+ if(roll){const ok=G.legal(me.sheet,S.dice,v);q.textContent='Du fikk '+v;const d=$('dice').cloneNode(true);d.removeAttribute('id');d.querySelectorAll('button').forEach(b=>b.disabled=true);
+  w.append(d,el('p','',ok.length?`Gule felt viser hvor ${v} kan stå.`:`Du har ingen plass til ${v}. Kast om for å prøve å unngå bomkast.`));sheet(s,me.sheet,{hint:ok});
+  bs=[big('Kast om igjen','Samme terninger, bare én gang',()=>api('roll'),ok.length?alt:'')];if(ok.length)bs.unshift(big('Behold '+v,'Så velger du felt',()=>api('keep')))}
+ else if(sel){const m=sel;q.textContent=`Skrive ${v} i ${FARGE[m.r]}?`;sheet(s,me.sheet,{sel:m,value:v});bs=[big('Ja, skriv '+v,'',()=>api('pick',{move:m}),`var(--c${m.r})`),big('Nei, velg et annet felt','',()=>{sel=null;draw()},alt)]}
+ else{q.textContent='Ta bomkast?';w.append(el('p','',`Du mister 5 poeng, og ${v} blir ikke skrevet på arket ditt.`));sheet(s,me.sheet,{hint:can});bs=[big('Nei, velg et felt','',()=>{failAsk=false;draw()}),big('Ja, ta bomkast (−5)','',()=>api('pick'),alt)]}
+ w.append(s,...bs,vote);drawVote(vote);O.replaceChildren(w);O.hidden=false;$('app').inert=true;
+ const k=S.turn+S.phase+(sel?sel.r+'-'+sel.c:'')+failAsk;if(k!==overKey){overKey=k;O.scrollTop=0;bs[0].focus({preventScroll:true})}clock()}
+function drawVote(b){const V=S.vote,by=V&&S.players.find(p=>p.id===V.by),kids=[];
  if(V){kids.push(el('p','grow',(V.type==='pause'?(by.id===S.me?'Du':by.name)+' ber om pause.':'Skal spillet fortsette?')+` ${V.yes} av ${V.need} ja-stemmer.`));if(S.canVote&&!V.voted)kids.push(btn('Ja',()=>api('vote',{yes:true})),btn('Nei',()=>api('vote',{yes:false}),'alt'))}
  else if(S.canVote)kids.push(btn(S.paused?'Be om å fortsette':'Be om pause',()=>api('ask'),S.paused?'':'alt'));
  b.replaceChildren(...kids);b.hidden=!kids.length}
 function clock(){if(!S||!S.players||['lobby','over'].includes(S.phase))return;const left=S.paused?S.left:Math.max(0,S.left-(performance.now()-got)),s=Math.ceil(left/1000);
- $('secs').textContent=S.paused?'Pause':s+' s';$('fill').style.width=Math.min(100,left/S.limit/10)+'%';$('time').classList.toggle('low',!S.paused&&s<=5);
+ $('secs').textContent=S.paused?'Pause':s+' s';$('fill').style.width=Math.min(100,left/S.limit/10)+'%';$('time').classList.toggle('low',!S.paused&&s<=5);const ot=$('otime');if(ot){ot.textContent=s+' s';ot.classList.toggle('low',s<=5)}
  if(sel&&!S.paused&&S.phase==='place'&&!S.myPick&&left<900&&sent!==S.step){sent=S.step;api('pick',{move:sel})}}
 setInterval(clock,200);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(sel||failAsk)){sel=null;failAsk=false;draw()}});
 $('enter').onsubmit=e=>{e.preventDefault();enter($('code').value.trim()?'join':'create')};$('create').onclick=e=>{e.preventDefault();enter('create')};$('join').onclick=()=>enter('join');
 $('limit').onchange=()=>api('limit',{s:+$('limit').value});$('addbot').onclick=()=>api('addBot');$('addhard').onclick=()=>api('addBot',{hard:true});$('start').onclick=$('again').onclick=()=>api('start');$('tolobby').onclick=()=>api('lobby');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent);$('copy').textContent='Kopiert';setTimeout(()=>$('copy').textContent='Kopier lenke',1500)}catch{oops('Marker lenken under og kopier den selv.')}};

@@ -1,7 +1,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { randomInt, randomBytes } = require('crypto');
 const G = require('./public/game.js'), X = require('./strong.js');
 const PORT = process.env.PORT || 3000, DELAY = +(process.env.BOT_DELAY || 1300), AWAY = +(process.env.AWAY_MS || 45000);
-const VOTE = 20000, PAUSE = +(process.env.PAUSE_MS || 600000), COOL = +(process.env.VOTE_COOLDOWN_MS || 60000);
+const AUTO = +(process.env.AUTO_MS || 2200), VOTE = 20000, PAUSE = +(process.env.PAUSE_MS || 600000), COOL = +(process.env.VOTE_COOLDOWN_MS || 60000);
 const MAX_P = 6, rooms = new Map(), ABC = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 class Oops extends Error {}
 const need = (ok, msg) => { if (!ok) throw new Oops(msg); };
@@ -87,8 +87,18 @@ function countVote(room) {
 // Tiden er ute: spillet går videre uten den som ikke trykket
 function expire(room) {
   if (room.phase === 'choose') roll(room, [0, 1, 2]);
-  else if (room.phase === 'rolled') phase(room, 'place');
+  else if (room.phase === 'rolled') { // kast om bare hvis tallet ellers ville gitt et sikkert bomkast
+    G.legal(room.players[room.turn].sheet, room.dice, sum(room)).length ? phase(room, 'place') : roll(room);
+  }
   else for (const p of room.players.filter(q => !q.pick)) pick(room, p, null);
+}
+// De som ikke har plass til tallet, står over av seg selv etter et lite øyeblikk
+const stuck = (room, p) => !G.legal(p.sheet, room.dice, sum(room)).length;
+function autoPass(room) {
+  if (room.phase !== 'place' || room.limit * 1000 - room.left < AUTO) return false;
+  const out = room.players.filter(p => !p.pick && stuck(room, p));
+  for (const p of out) pick(room, p, null);
+  return out.length > 0;
 }
 let tick = Date.now();
 setInterval(() => {
@@ -99,6 +109,7 @@ setInterval(() => {
     if (room.vote && (room.vote.left -= dt) <= 0) { room.vote = null; changed = true; }
     if (room.paused) { if ((room.pauseLeft -= dt) <= 0) { room.paused = false; room.vote = null; room.left = Math.max(room.left, 5000); changed = true; } }
     else if ((room.left -= dt) <= 0) { expire(room); changed = true; }
+    else if (autoPass(room)) changed = true;
     if (changed) push(room);
   }
 }, 200).unref();
@@ -130,7 +141,7 @@ const acts = {
   roll(room, me, b) { need(me === room.players[room.turn], 'Det er ikke din tur.'); roll(room, b.dice); },
   keep(room, me) { need(me === room.players[room.turn] && room.phase === 'rolled', 'Det går ikke nå.'); phase(room, 'place'); },
   pick(room, me, b) { pick(room, me, b.move); },
-  undo(room, me) { need(room.phase === 'place' && me.pick, 'For sent å angre.'); me.pick = null; },
+  undo(room, me) { need(room.phase === 'place' && me.pick && !stuck(room, me), 'For sent å angre.'); me.pick = null; },
 ask(room, me) {
     need(me.voter, 'Claude er ikke med på avstemninger.'); need(playing(room) && !room.vote, 'Det går ikke nå.');
     need(room.paused || Date.now() - (me.asked || 0) > COOL, 'Du har nettopp spurt om pause. Vent litt.');
