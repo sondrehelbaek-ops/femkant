@@ -54,11 +54,12 @@ details{background:var(--card);border-radius:20px;padding:14px 18px}summary{font
 #err{position:fixed;left:12px;right:12px;bottom:14px;margin:auto;max-width:460px;background:#21163a;color:#fff;border-radius:14px;padding:13px 18px;font-weight:600;text-align:center;z-index:5}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* fullskjermvalg */
-#over{position:fixed;inset:0;z-index:4;background:var(--card);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px 14px}
-#over>div{min-height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column;gap:16px}
-#over .otime{align-self:flex-end;font-size:20px}#over .otime.low{color:#ff9c96}#over h2{font-size:clamp(26px,7vw,36px);text-align:center}#over p{text-align:center}
-#over .big{flex:1 1 0;min-height:104px;font-size:clamp(24px,6.5vw,34px);line-height:1.15;display:grid;place-content:center;text-align:center;width:100%;padding:14px}
-#over .big small{font-size:16px;font-weight:600;margin-top:4px}#over .nobox{padding:0;box-shadow:none;background:none}
+#over{position:fixed;inset:0;z-index:4;background:#02120dc7;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:grid}
+#over>div{position:relative;width:100%;max-width:480px;margin:auto;padding:18px 16px;display:grid;gap:14px;background:var(--card);border:2px solid var(--gold);border-radius:16px;box-shadow:0 24px 70px 12px #000c,0 6px 18px #0009}
+#over>.pop{animation:pop .2s ease-out}@keyframes pop{from{transform:translateY(14px) scale(.94);opacity:0}}
+#over .otime{position:absolute;top:18px;right:16px;font-size:18px}#over .otime.low{color:#ff9c96}#over h2{font-size:clamp(23px,6.4vw,30px);padding-inline:48px;text-align:center}#over p{text-align:center}
+#over .big{min-height:84px;font-size:clamp(21px,5.8vw,27px);line-height:1.15;display:grid;place-content:center;text-align:center;width:100%;padding:12px}
+#over .big small{font-size:15px;font-weight:600;margin-top:4px}#over .nobox{padding:0;box-shadow:none;background:none}
 /* jul */
 body{background-image:radial-gradient(circle,#fff6 1.6px,transparent 2px),radial-gradient(circle,#fff3 2.4px,transparent 3px),radial-gradient(circle,#fff4 1px,transparent 1.5px);background-size:130px 150px,210px 190px,90px 110px;background-position:20px 60px,90px 20px,50px 90px}
 .card,details{border-radius:10px;box-shadow:inset 0 0 0 2px var(--gold)}.others.card{box-shadow:inset 0 0 0 2px var(--gold)}
@@ -162,7 +163,7 @@ function overlay(me,v,can){const O=$('over'),roll=S.phase==='rolled'&&S.turn===S
  else if(sel){const m=sel;q.textContent=`Skrive ${v} i ${FARGE[m.r]}?`;sheet(s,me.sheet,{sel:m,value:v});bs=[big('Ja, skriv '+v,'',()=>api('pick',{move:m}),`var(--c${m.r})`),big('Nei, velg et annet felt','',()=>{sel=null;draw()},alt)]}
  else{q.textContent='Ta bomkast?';w.append(el('p','',`Du mister 5 poeng, og ${v} blir ikke skrevet på arket ditt.`));sheet(s,me.sheet,{hint:can});bs=[big('Nei, velg et felt','',()=>{failAsk=false;draw()}),big('Ja, ta bomkast (−5)','',()=>api('pick'),alt)]}
  w.append(s,...bs,vote);drawVote(vote);O.replaceChildren(w);O.hidden=false;$('app').inert=true;
- const k=S.turn+S.phase+(sel?sel.r+'-'+sel.c:'')+failAsk;if(k!==overKey){overKey=k;O.scrollTop=0;bs[0].focus({preventScroll:true})}clock()}
+ const k=S.turn+S.phase+(sel?sel.r+'-'+sel.c:'')+failAsk;if(k!==overKey){overKey=k;O.scrollTop=0;w.className='pop';bs[0].focus({preventScroll:true})}clock()}
 function drawVote(b){const V=S.vote,by=V&&S.players.find(p=>p.id===V.by),kids=[];
  if(V){kids.push(el('p','grow',(V.type==='pause'?(by.id===S.me?'Du':by.name)+' ber om pause.':'Skal spillet fortsette?')+` ${V.yes} av ${V.need} ja-stemmer.`));if(S.canVote&&!V.voted)kids.push(btn('Ja',()=>api('vote',{yes:true})),btn('Nei',()=>api('vote',{yes:false}),'alt'))}
  else if(S.canVote)kids.push(btn(S.paused?'Be om å fortsette':'Be om pause',()=>api('ask'),S.paused?'':'alt'));
