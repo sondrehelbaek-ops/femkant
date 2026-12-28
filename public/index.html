@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Femkant terningspill</title>
+<meta name="description" content="Uoffisielt terningspill på nett med Qwinto-reglene, for 2 til 6 spillere. Lag et rom og del lenken.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23cf2e33' d='M16 2l14 10-5 17H7L2 12z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#11513f;--ink:#f7efd9;--card:#0b3a2d;--soft:#1c6650;--c0:#cf2e33;--c1:#a86a08;--c2:#23407a;--hit:#ffe07a;--red:#c4222b;--gold:#e0b84a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:860px;margin:auto;padding:16px 12px 48px}
+h1,h2,.num{font-family:"Alfa Slab One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:24px}p{margin:0}
+button,input{font:inherit;color:inherit;border-radius:12px;min-height:46px}
+button{border:0;background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;cursor:pointer}
+button:not(.alt):not(.die):not(.cell){background:var(--red);color:#fff8e6;box-shadow:inset 0 -4px 0 #0003}
+button.alt{background:var(--soft);color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input{border:2px solid var(--ink);background:var(--card);padding:8px 12px;width:100%}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.stack{display:grid;gap:14px}.line{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.line>*{flex:0 1 auto}.grow{flex:1 1 140px!important}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}header h1{font-size:28px}
+[hidden]{display:none!important}
+/* start */
+.hero{display:grid;gap:22px;align-items:center;padding-block:12px}.hero h1{font-size:clamp(56px,14vw,96px)}.hero svg{width:100%;max-height:270px}
+@media(min-width:720px){.hero{grid-template-columns:1fr 1fr}}
+/* terninger */
+.dice{display:flex;gap:14px;justify-content:center;padding:6px 0}
+.die{width:72px;height:72px;padding:9px;border-radius:18px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);box-shadow:inset 0 -7px 0 #0003;opacity:.32;transition:transform .15s}
+.die.on{opacity:1}.die:disabled{cursor:default}.die:disabled.on{opacity:1}.die i{width:12px;height:12px;border-radius:50%;background:#fff;place-self:center}
+.die.spin{animation:r .55s ease-out}@keyframes r{0%{transform:rotate(-300deg) scale(.6)}70%{transform:rotate(18deg) scale(1.1)}}
+.sum{font-size:46px;align-self:center;min-width:60px;text-align:center}
+.msg{text-align:center;font-weight:600;min-height:1.5em}.center{justify-content:center}
+#time{display:flex;gap:12px;align-items:center;margin-bottom:10px}#time i{flex:1;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}#time b{display:block;height:100%;background:var(--c1);border-radius:6px}#time span{font-size:20px;min-width:46px;text-align:right}#time.low b{background:var(--c0)}
+select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;min-height:46px;padding:8px 12px}
+/* ark */
+.sheet{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0}
+.band{grid-row:1;border-radius:12px;color:#fff}
+.cell{grid-row:1;height:46px;min-height:0;padding:0;background:none;display:grid;place-items:center;border-radius:0;color:#21163a}
+.cell b{width:84%;aspect-ratio:1;max-height:42px;max-width:42px;border-radius:50%;background:#ffffffd9;display:grid;place-items:center;font:400 clamp(13px,3.9vw,20px)/1 "Alfa Slab One",Figtree,sans-serif}
+.cell.pent b{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);width:96%;max-width:46px;max-height:46px;padding-top:3px}
+.cell:disabled{opacity:1}.cell.can{cursor:pointer}.cell.can b{background:var(--hit)}.cell.sel b{background:#21163a;color:#fff}.cell.new b{animation:p .5s}@keyframes p{50%{transform:scale(1.25)}}
+.dim .cell:not(.can):not(.sel) b{background:#ffffff9c}
+.mini .cell{height:26px}.mini .cell b{font-size:clamp(10px,2.7vw,14px);max-width:24px;max-height:24px}.mini .cell.pent b{max-width:26px;max-height:26px;padding-top:1px}.mini .band{border-radius:8px}.mini.sheet{gap:2px}
+.fails{display:flex;gap:6px;align-items:center}.fails s{width:22px;height:22px;border:2px solid var(--ink);border-radius:6px;text-decoration:none;display:grid;place-items:center;font-weight:800;line-height:1}
+.others{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.others .card{padding:12px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}.tag{font-size:14px;font-weight:600}
+.pts{font-size:22px}.code{font-size:52px;letter-spacing:4px}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}li.pl{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:12px;padding:6px 6px 6px 14px;min-height:50px;font-weight:600}
+li.pl button:not(.alt):not(.die):not(.cell){background:none;color:var(--ink);box-shadow:none}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;text-align:right;border-bottom:1px solid var(--soft)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
+details{background:var(--card);border-radius:20px;padding:14px 18px}summary{font-weight:800;cursor:pointer;min-height:28px}details ul{list-style:disc;padding:10px 0 0 20px}
+#err{position:fixed;left:12px;right:12px;bottom:14px;margin:auto;max-width:460px;background:#21163a;color:#fff;border-radius:14px;padding:13px 18px;font-weight:600;text-align:center;z-index:5}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* jul */
+body{background-image:radial-gradient(circle,#fff6 1.6px,transparent 2px),radial-gradient(circle,#fff3 2.4px,transparent 3px),radial-gradient(circle,#fff4 1px,transparent 1.5px);background-size:130px 150px,210px 190px,90px 110px;background-position:20px 60px,90px 20px,50px 90px}
+.card,details{border-radius:10px;box-shadow:inset 0 0 0 2px var(--gold)}.others.card{box-shadow:inset 0 0 0 2px var(--gold)}
+button,input,select,li.pl,.band{border-radius:7px!important}.die{border-radius:13px!important}
+header h1{font-size:25px}.hero h1{font-size:clamp(50px,14vw,84px)}h2{font-size:21px}.pts{font-size:19px}.code{font-size:44px}.sum{font-size:40px}
+.cell b{font-size:clamp(12px,3.5vw,18px)}
+.lights{display:block;width:100%;height:46px;background:var(--red);border-bottom:3px solid var(--gold)}
+.lights circle{animation:tw 2.4s infinite alternate}.lights circle:nth-of-type(2n){animation-delay:-1.2s}@keyframes tw{to{opacity:.72}}
+::placeholder{color:#b9cfc3;opacity:1}
+.hero svg{max-height:none}@media(max-width:719px){.hero svg{width:calc(100% + 24px);margin-inline:-12px}}
+#time b{background:var(--gold)}#time.low b{background:var(--c0)}
+</style></head><body>
+<svg class="lights" aria-hidden="true"><defs><pattern id="lp" width="160" height="46" patternUnits="userSpaceOnUse"><path d="M0 8Q40 30 80 8Q120 30 160 8" fill="none" stroke="#0b3a2d" stroke-width="3"/><circle cx="20" cy="23" r="6.5" fill="#ffe07a"/><circle cx="60" cy="23" r="6.5" fill="#fff8e6"/><circle cx="100" cy="23" r="6.5" fill="#4fc08d"/><circle cx="140" cy="23" r="6.5" fill="#ffe07a"/></pattern></defs><rect width="100%" height="46" fill="url(#lp)"/></svg>
+<main>
+<section id="home">
+ <div class="hero"><div class="stack"><h1>Femkant</h1><p>Kast terningene, fyll radene og få femkantene til å telle. For 2 til 6 spillere, hver på sin skjerm.</p><p class="tag">Spilles med samme regler som Qwinto. Uoffisielt fanspill, ikke laget av eller tilknyttet utgiveren.</p></div>
+ <svg viewBox="0 0 400 290" aria-hidden="true"><g transform="translate(52 232) scale(1.15)" fill="#0d4535"><path d="M0-150L34-96H18L50-48H30L66 0H-66L-30-48H-50L-18-96H-34z"/><rect x="-8" width="16" height="18"/></g><g transform="translate(352 232) scale(1.25)" fill="#0d4535"><path d="M0-150L34-96H18L50-48H30L66 0H-66L-30-48H-50L-18-96H-34z"/><rect x="-8" width="16" height="18"/></g><g transform="translate(205 232) scale(1.4)" fill="#0b3a2d"><path d="M0-150L34-96H18L50-48H30L66 0H-66L-30-48H-50L-18-96H-34z"/><rect x="-8" width="16" height="18"/></g><path d="M0 244Q90 214 200 236T400 232V290H0z" fill="#fffdf6"/><path d="M0 268Q120 246 230 262T400 256V290H0z" fill="#dcebe6"/><g transform="translate(38 118) rotate(-10 62 62)"><rect width="124" height="124" rx="22" fill="var(--c0)"/><path d="M0 92v10a22 22 0 0 0 22 22h80a22 22 0 0 0 22-22v-10a22 22 0 0 1-22 20H22A22 22 0 0 1 0 92" fill="#0003"/><g fill="#fff"><circle cx="34" cy="44" r="11"/><circle cx="62" cy="68" r="11"/><circle cx="90" cy="92" r="11"/></g><path d="M-5 14C-4-4 8-10 22-10H102C116-10 128-4 129 14C122 24 112 20 106 12C98 24 84 22 78 11C70 20 56 21 50 11C42 22 28 22 21 11C14 20 2 22-5 14z" fill="#fffdf6"/></g><g transform="translate(240 120) rotate(9 62 62)"><rect width="124" height="124" rx="22" fill="var(--c1)"/><path d="M0 92v10a22 22 0 0 0 22 22h80a22 22 0 0 0 22-22v-10a22 22 0 0 1-22 20H22A22 22 0 0 1 0 92" fill="#0003"/><g fill="#fff"><circle cx="34" cy="42" r="11"/><circle cx="90" cy="42" r="11"/><circle cx="62" cy="67" r="11"/><circle cx="34" cy="92" r="11"/><circle cx="90" cy="92" r="11"/></g><path d="M-5 14C-4-4 8-10 22-10H102C116-10 128-4 129 14C122 24 112 20 106 12C98 24 84 22 78 11C70 20 56 21 50 11C42 22 28 22 21 11C14 20 2 22-5 14z" fill="#fffdf6"/></g><path d="M200 0V40" stroke="var(--gold)" stroke-width="3"/><circle cx="200" cy="42" r="8" fill="none" stroke="var(--gold)" stroke-width="4"/><rect x="186" y="48" width="28" height="15" rx="3" fill="var(--gold)"/><path d="M200 62l56 41-21 66h-70l-21-66z" fill="var(--c2)" stroke="var(--c2)" stroke-width="12" stroke-linejoin="round"/><path d="M200 62l-56 41 6 18z" fill="#fff3"/><text x="200" y="140" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="48" fill="#fff">17</text></svg></div>
+ <form id="enter" class="card stack"><label>Navnet ditt<input id="name" maxlength="16" autocomplete="nickname" required></label>
+  <button id="create" type="submit">Lag nytt rom</button>
+  <div class="line"><input id="code" class="grow" maxlength="4" placeholder="Romkode" aria-label="Romkode" autocapitalize="characters" autocomplete="off"><button id="join" type="button" class="alt grow">Bli med i rom</button></div></form>
+</section>
+<section id="app" hidden><header><h1>Femkant</h1><span class="tag">Rom <span id="rc"></span></span></header>
+ <div id="lobby" class="stack"><div class="card stack"><p>Del koden eller lenken med dem du vil spille med.</p><div class="line"><span id="bigcode" class="num code grow"></span><button id="copy" class="alt">Kopier lenke</button></div><p id="link" class="tag" style="overflow-wrap:anywhere"></p></div>
+  <div class="card stack"><h2>Ved bordet</h2><ul id="plist"></ul><label id="limitrow" class="line" style="justify-content:space-between">Tid på hvert valg<select id="limit"><option value="15">15 sekunder<option value="30">30 sekunder<option value="60">1 minutt<option value="120">2 minutter</select></label><div class="line" id="hostbar"><button id="addbot" class="alt grow">+ Lett robot</button><button id="addhard" class="alt grow">+ Vanskelig robot</button><button id="start" class="grow">Start spillet</button></div><p id="waithost" class="tag">Venter på at verten starter.</p></div></div>
+ <div id="game" class="stack">
+  <div id="result" class="card stack"><h2 id="win"></h2><div class="table"><table><thead><tr><th>Spiller<th>Rader<th>Bonus<th>Bom<th>Sum</tr></thead><tbody id="tb"></tbody></table></div><div class="line"><button id="again" class="grow">Spill igjen</button><button id="tolobby" class="alt grow">Endre spillere</button></div></div>
+  <div id="table" class="card stack"><div id="time"><i><b id="fill"></b></i><span id="secs" class="num"></span></div><p id="msg" class="msg" role="status" aria-live="polite"></p><div class="dice"><span id="dice" class="dice" style="padding:0"></span><span id="sum" class="num sum"></span></div><div id="btns" class="line center"></div></div>
+  <div id="pausebar" class="card line center"></div>
+  <div class="card stack"><div class="top" style="margin:0"><h2>Ditt ark</h2><span id="mypts" class="num pts"></span></div><div id="mine" class="sheet"></div><div id="myfails" class="fails"></div></div>
+  <div id="others" class="others"></div></div>
+</section>
+<details style="margin-top:14px"><summary>Slik spiller du</summary><ul>
+<li>Velg én, to eller tre terninger når det er din tur. Du kan kaste de samme om igjen én gang.</li>
+<li>Alle kan skrive summen i én rad med samme farge som en av terningene.</li>
+<li>Tallene må stige mot høyre, men du kan hoppe over felt. Samme tall kan ikke stå to ganger i en kolonne.</li>
+<li>Skriver du ikke noe på din egen tur, får du et bomkast: 5 minuspoeng. Andre kan passe gratis.</li>
+<li>En full rad gir tallet helt til høyre. Ellers får du 1 poeng per tall i raden.</li>
+<li>Er alle tre feltene i en kolonne med femkant fylt, får du tallet i femkanten som bonus.</li>
+<li>Du ser ikke de andres ark før spillet er ferdig.</li>
+<li>Går tiden ut, kastes alle tre terningene for deg, kastet beholdes, eller du passer. På egen tur gir det bomkast.</li>
+<li>Alle kan be om pause. Den starter når flertallet sier ja. Claude og roboter stemmer ikke.</li>
+<li>Spillet slutter når noen har to fulle rader eller fire bomkast. Høyest sum vinner.</li></ul></details>
+</main><div id="err" role="alert" hidden></div>
+<script src="game.js"></script><script>{
+const $=i=>document.getElementById(i),G=Game,FARGE=G.ROWS.map(r=>r.id),PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let S=null,room=null,token=null,es=null,sel=null,chosen=[0,1,2],prevRoll='',prevTurn='',errT,got=0,sent=-1;
+const oops=t=>{$('err').textContent=t;$('err').hidden=false;clearTimeout(errT);errT=setTimeout(()=>$('err').hidden=true,3500)};
+async function api(d,extra={}){try{const r=await fetch('api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({do:d,room,token,...extra})}),j=await r.json();if(!r.ok)throw Error(j.error);return j}catch(e){oops(e instanceof TypeError?'Får ikke kontakt med serveren.':e.message)}}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c)=>{const b=el('button',c,x);b.onclick=f;return b};
+function connect(r,t){room=r;token=t;store.set('femkant:'+r,t);history.replaceState(null,'','?rom='+r);es?.close();es=new EventSource('events?room='+r+'&token='+t);
+ es.onmessage=e=>{S=JSON.parse(e.data);got=performance.now();draw();clock()};
+ es.onerror=()=>{if(es.readyState===2){fetch('events?room='+r+'&token='+t).then(x=>{x.body?.cancel();if(x.status===404){es.close();S=null;$('app').hidden=true;$('home').hidden=false;oops('Rommet finnes ikke lenger, eller du er tatt ut av det.')}else setTimeout(()=>connect(r,t),2000)}).catch(()=>setTimeout(()=>connect(r,t),3000))}}}
+async function enter(d){const name=$('name').value.trim();if(!name){$('name').focus();return oops('Skriv inn et navn.')}store.set('femkant:navn',name);const j=await api(d,{name,room:$('code').value.trim().toUpperCase()});if(j)connect(j.room,j.token)}
+function sheet(box,s,o={}){box.replaceChildren(...G.ROWS.map((d,r)=>{const row=el('div','row'),band=el('div','band');band.style.cssText=`grid-column:${d.start+1}/span 10;background:var(--c${r})`;row.append(band);
+ d.cells.forEach((c,i)=>{const v=s.rows[r][c],can=o.can?.some(m=>m.r===r&&m.c===c),is=o.sel&&o.sel.r===r&&o.sel.c===c,b=el(o.can?'button':'div','cell'+(d.pent.includes(c)?' pent':'')+(can?' can':'')+(is?' sel':'')+(o.last&&o.last.r===r&&o.last.c===c?' new':''));
+  b.style.gridColumn=c+1;b.append(el('b','',v||(is?o.value:'')));
+  if(o.can){b.disabled=!can;b.setAttribute('aria-label',`${FARGE[r]} felt ${i+1}${d.pent.includes(c)?' femkant':''}, kolonne ${c+1}: ${v||'tomt'}`);b.onclick=()=>{sel={r,c};draw()}}row.append(b)});return row}));box.classList.toggle('dim',!!o.can?.length)}
+function fails(box,n){box.replaceChildren(el('span','tag','Bomkast'),...[0,1,2,3].map(i=>el('s','',i<n?'×':'')));box.setAttribute('aria-label','Bomkast: '+n+' av 4')}
+function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S.players.find(p=>p.id===S.turn),mine=S.turn===S.me;
+ $('home').hidden=true;$('app').hidden=false;$('rc').textContent=S.code;const lob=S.phase==='lobby';$('lobby').hidden=!lob;$('game').hidden=lob;
+ if(lob){$('bigcode').textContent=S.code;$('link').textContent=location.origin+location.pathname+'?rom='+S.code;
+  $('plist').replaceChildren(...S.players.map(p=>{const li=el('li','pl');li.append(el('span','',p.name+(p.id===S.me?' (deg)':'')+(p.id===S.host?', vert':'')+(p.online?'':', frakoblet')));if(host&&p.id!==S.me)li.append(btn('Fjern',()=>api('remove',{id:p.id})));return li}));
+  $('limit').value=S.limit;$('limit').disabled=!host;$('hostbar').hidden=!host;$('waithost').hidden=host;$('start').disabled=S.players.length<2;$('addbot').disabled=$('addhard').disabled=S.players.length>5;return}
+ const over=S.phase==='over',v=S.roll?S.roll.reduce((a,b)=>a+b,0):0,place=S.phase==='place'&&!S.myPick&&!S.paused,can=place?G.legal(me.sheet,S.dice,v):[];
+ if(!place||!can.some(m=>sel&&m.r===sel.r&&m.c===sel.c))sel=null;
+ $('result').hidden=!over;$('table').hidden=over;
+ if(over){const w=S.players.filter(p=>S.winners.includes(p.id));$('win').textContent=w.length>1?'Delt seier: '+w.map(p=>p.name).join(' og '):w[0].id===S.me?'Du vant!':w[0].name+' vant';
+  $('tb').replaceChildren(...[...S.players].sort((a,b)=>b.score.total-a.score.total).map(p=>{const tr=el('tr'),q=p.score,sum=a=>a.reduce((x,y)=>x+y,0);[p.name,sum(q.rows),sum(q.bonus),q.minus||0,q.total].forEach(x=>tr.append(el('td','',x)));return tr}));$('again').hidden=$('tolobby').hidden=!host}
+ const key=S.turn+S.phase;if(S.phase==='choose'&&prevTurn!==key)chosen=[0,1,2];prevTurn=key;
+ const rk=JSON.stringify([S.roll,S.rerolled]),spin=S.roll&&rk!==prevRoll;prevRoll=S.roll?rk:'';
+ const pickable=mine&&S.phase==='choose'&&!S.paused;
+ $('dice').replaceChildren(...[0,1,2].map(d=>{const i=S.dice.indexOf(d),on=S.roll?i>=0:pickable&&chosen.includes(d),n=S.roll&&i>=0?S.roll[i]:0,b=el('button','die'+(on?' on':'')+(spin&&i>=0?' spin':''));b.style.background=`var(--c${d})`;b.disabled=!pickable;b.setAttribute('aria-label',FARGE[d]+' terning'+(n?' viser '+n:on?' valgt':''));if(pickable)b.setAttribute('aria-pressed',on);
+  for(const k of PIPS[n]||[]){const p=el('i');p.style.gridArea=`${Math.ceil(k/3)}/${(k-1)%3+1}`;b.append(p)}
+  b.onclick=()=>{chosen=chosen.includes(d)?chosen.filter(x=>x!==d):[...chosen,d];draw()};return b}));
+ $('sum').textContent=v||'';$('sum').hidden=!v;const B=$('btns'),wait=S.players.filter(p=>!p.done);let m='',bs=[];
+ if(S.phase==='choose'){m=mine?'Din tur. Trykk på terningene du vil bruke.':act.name+' velger terninger.';if(mine){const b=btn('Kast',()=>api('roll',{dice:chosen}));b.disabled=!chosen.length;bs=[b]}}
+ else if(S.phase==='rolled'){m=mine?`Du fikk ${v}. Behold, eller kast om én gang.`:`${act.name} fikk ${v} og tenker.`;if(mine)bs=[btn('Behold '+v,()=>api('keep')),btn('Kast om igjen',()=>api('roll'),'alt')]}
+ else if(S.phase==='place'){if(S.myPick){m=(S.myPick.pass?'Du passet. ':`Du skrev ${v}. `)+'Venter på '+wait.map(p=>p.name).join(', ')+'.';bs=[btn('Angre',()=>api('undo'),'alt')]}
+  else{m=can.length?`Hvor vil du skrive ${v}? Trykk på et gult felt.`:`Du har ikke plass til ${v}.`;if(sel)bs.push(btn(`Skriv ${v} i ${FARGE[sel.r]}`,()=>api('pick',{move:sel})));bs.push(btn(mine?'Ta bomkast (−5)':'Pass',()=>api('pick'),'alt'))}}
+ if(S.paused){m='Spillet er på pause.';bs=[]}
+ $('msg').textContent=m;B.replaceChildren(...bs);
+ const last=S.phase==='choose'||over?S.last?.pick:null;
+ const shown=S.myPick&&!S.myPick.pass?S.myPick:sel;
+ sheet($('mine'),me.sheet,{can,sel:shown,value:v,last});$('mypts').textContent=me.score.total+' poeng';fails($('myfails'),me.sheet.fails);
+ $('others').className=over?'others':'card';
+ $('others').replaceChildren(...(over?S.players.filter(p=>p!==me).map(p=>{const c=el('div','card'),t=el('div','top'),s=el('div','sheet mini'),f=el('div','tag','Bomkast: '+p.sheet.fails+' av 4');t.append(el('b','',p.name),el('span','num pts',p.score.total));sheet(s,p.sheet,{});f.style.marginTop='8px';c.append(t,s,f);return c})
+  :[(()=>{const u=el('ul');u.append(...S.players.filter(p=>p!==me).map(p=>{const li=el('li','pl');li.style.paddingRight='14px';li.append(el('span','',p.name),el('span','tag',!p.online?'Frakoblet':S.phase==='place'?(p.done?'Klar':'Tenker'):p.id===S.turn?'Kaster':'Venter'));return li}));return u})()]));
+ $('time').hidden=over;$('pausebar').hidden=over;if(!over)drawVote()}
+function drawVote(){const V=S.vote,b=$('pausebar'),by=V&&S.players.find(p=>p.id===V.by),kids=[];
+ if(V){kids.push(el('p','grow',(V.type==='pause'?(by.id===S.me?'Du':by.name)+' ber om pause.':'Skal spillet fortsette?')+` ${V.yes} av ${V.need} ja-stemmer.`));if(S.canVote&&!V.voted)kids.push(btn('Ja',()=>api('vote',{yes:true})),btn('Nei',()=>api('vote',{yes:false}),'alt'))}
+ else if(S.canVote)kids.push(btn(S.paused?'Be om å fortsette':'Be om pause',()=>api('ask'),S.paused?'':'alt'));
+ b.replaceChildren(...kids);b.hidden=!kids.length}
+function clock(){if(!S||!S.players||['lobby','over'].includes(S.phase))return;const left=S.paused?S.left:Math.max(0,S.left-(performance.now()-got)),s=Math.ceil(left/1000);
+ $('secs').textContent=S.paused?'Pause':s+' s';$('fill').style.width=Math.min(100,left/S.limit/10)+'%';$('time').classList.toggle('low',!S.paused&&s<=5);
+ if(sel&&!S.paused&&S.phase==='place'&&!S.myPick&&left<900&&sent!==S.step){sent=S.step;api('pick',{move:sel})}}
+setInterval(clock,200);
+$('enter').onsubmit=e=>{e.preventDefault();enter($('code').value.trim()?'join':'create')};$('create').onclick=e=>{e.preventDefault();enter('create')};$('join').onclick=()=>enter('join');
+$('limit').onchange=()=>api('limit',{s:+$('limit').value});$('addbot').onclick=()=>api('addBot');$('addhard').onclick=()=>api('addBot',{hard:true});$('start').onclick=$('again').onclick=()=>api('start');$('tolobby').onclick=()=>api('lobby');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent);$('copy').textContent='Kopiert';setTimeout(()=>$('copy').textContent='Kopier lenke',1500)}catch{oops('Marker lenken under og kopier den selv.')}};
+$('name').value=store.get('femkant:navn')||'';const q=(new URLSearchParams(location.search).get('rom')||'').toUpperCase().slice(0,4);if(q){$('code').value=q;const t=store.get('femkant:'+q);if(t)connect(q,t);else $('join').className='grow',$('create').className='alt'}
+}</script></body></html>
