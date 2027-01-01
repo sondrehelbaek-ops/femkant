@@ -157,7 +157,7 @@ ask(room, me) {
 };
 
 const hits = new Map(); setInterval(() => hits.clear(), 10000).unref();
-const FILES = { '/': ['index.html', 'text/html'], '/game.js': ['game.js', 'text/javascript'] };
+const FILES = { '/': ['index.html', 'text/html'], '/game.js': ['game.js', 'text/javascript'], '/qr.js': ['qr.js', 'text/javascript'] };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
