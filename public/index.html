@@ -83,7 +83,7 @@ header h1{font-size:25px}.hero h1{font-size:clamp(50px,14vw,84px)}h2{font-size:2
 </section>
 <section id="app" hidden><header><h1>Femkant</h1><span class="tag">Rom <span id="rc"></span></span></header>
  <div id="lobby" class="stack"><div class="card stack"><p>Del koden eller lenken med dem du vil spille med.</p><div class="line"><span id="bigcode" class="num code grow"></span><button id="copy" class="alt">Kopier lenke</button></div><p id="link" class="tag" style="overflow-wrap:anywhere"></p></div>
-  <div class="card stack"><h2>Ved bordet</h2><ul id="plist"></ul><label id="limitrow" class="line" style="justify-content:space-between">Tid på hvert valg<select id="limit"><option value="15">15 sekunder<option value="30">30 sekunder<option value="60">1 minutt<option value="120">2 minutter</select></label><div class="line" id="hostbar"><button id="addbot" class="alt grow">+ Lett robot</button><button id="addhard" class="alt grow">+ Vanskelig robot</button><button id="start" class="grow">Start spillet</button></div><p id="waithost" class="tag">Venter på at verten starter.</p></div></div>
+  <div class="card stack"><h2>Ved bordet</h2><ul id="plist"></ul><label id="limitrow" class="line" style="justify-content:space-between">Tid på hvert valg<select id="limit"><option value="15">15 sekunder<option value="30">30 sekunder<option value="60">1 minutt<option value="120">2 minutter<option value="0">Ingen tidsbegrensning</select></label><div class="line" id="hostbar"><button id="addbot" class="alt grow">+ Lett robot</button><button id="addhard" class="alt grow">+ Vanskelig robot</button><button id="start" class="grow">Start spillet</button></div><p id="waithost" class="tag">Venter på at verten starter.</p></div></div>
  <div id="game" class="stack">
   <div id="result" class="card stack"><h2 id="win"></h2><div class="table"><table><thead><tr><th>Spiller<th>Rader<th>Bonus<th>Bom<th>Sum</tr></thead><tbody id="tb"></tbody></table></div><div class="line"><button id="again" class="grow">Spill igjen</button><button id="tolobby" class="alt grow">Endre spillere</button></div></div>
   <div id="table" class="card stack"><div id="time"><i><b id="fill"></b></i><span id="secs" class="num"></span></div><p id="msg" class="msg" role="status" aria-live="polite"></p><div class="dice"><span id="dice" class="dice" style="padding:0"></span><span id="sum" class="num sum"></span></div><div id="btns" class="line center"></div></div>
@@ -101,7 +101,8 @@ header h1{font-size:25px}.hero h1{font-size:clamp(50px,14vw,84px)}h2{font-size:2
 <li>Du ser ikke de andres ark før spillet er ferdig.</li>
 <li>Har du ikke plass til tallet, står du over av deg selv. På egen tur gir det bomkast.</li>
 <li>Går tiden ut, kastes alle tre terningene for deg, kastet beholdes hvis det passer et sted, eller du passer. På egen tur gir det bomkast. Har du trykket på et felt uten å svare, skrives tallet inn.</li>
-<li>Alle kan be om pause. Den starter når flertallet sier ja. Claude og roboter stemmer ikke.</li>
+<li>Verten kan velge «Ingen tidsbegrensning». Da venter spillet til alle har svart, og dere trenger ikke pause.</li>
+<li>Spiller dere med tid, kan alle be om pause. Den starter når flertallet sier ja. Claude og roboter stemmer ikke.</li>
 <li>Spillet slutter når noen har to fulle rader eller fire bomkast. Høyest sum vinner.</li></ul></details>
 </main><div id="over" role="dialog" aria-modal="true" aria-labelledby="oq" hidden></div><div id="err" role="alert" hidden></div>
 <script src="game.js"></script><script>{
@@ -151,12 +152,12 @@ function draw(){const me=S.players.find(p=>p.id===S.me),host=S.host===S.me,act=S
  $('others').className=over?'others':'card';
  $('others').replaceChildren(...(over?S.players.filter(p=>p!==me).map(p=>{const c=el('div','card'),t=el('div','top'),s=el('div','sheet mini'),f=el('div','tag','Bomkast: '+p.sheet.fails+' av 4');t.append(el('b','',p.name),el('span','num pts',p.score.total));sheet(s,p.sheet,{});f.style.marginTop='8px';c.append(t,s,f);return c})
   :[(()=>{const u=el('ul');u.append(...S.players.filter(p=>p!==me).map(p=>{const li=el('li','pl');li.style.paddingRight='14px';li.append(el('span','',p.name),el('span','tag',!p.online?'Frakoblet':S.phase==='place'?(p.done?'Klar':'Tenker'):p.id===S.turn?'Kaster':'Venter'));return li}));return u})()]));
- $('time').hidden=over;$('pausebar').hidden=over;if(!over)drawVote($('pausebar'));overlay(me,v,can)}
+ $('time').hidden=over||!S.limit;$('pausebar').hidden=over;if(!over)drawVote($('pausebar'));overlay(me,v,can)}
 // Valg som fyller hele skjermen: behold eller kast om, og «er du sikker?»
 function overlay(me,v,can){const O=$('over'),roll=S.phase==='rolled'&&S.turn===S.me&&!S.paused,ask=!S.paused&&(sel||failAsk);
  if(!roll&&!ask){O.hidden=true;$('app').inert=false;overKey='';return}
  const big=(t,small,f,bg)=>{const b=btn(t,f,'big');if(small)b.append(el('small','',small));if(bg)b.style.setProperty('background',bg,'important');return b},alt='var(--soft)';
- const w=el('div'),time=el('span','num otime'),q=el('h2'),s=el('div','sheet'),vote=el('div','line center nobox');q.id='oq';time.id='otime';w.append(time,q);let bs;
+ const w=el('div'),time=el('span','num otime'),q=el('h2'),s=el('div','sheet'),vote=el('div','line center nobox');q.id='oq';time.id='otime';time.hidden=!S.limit;w.append(time,q);let bs;
  if(roll){const ok=G.legal(me.sheet,S.dice,v);q.textContent='Du fikk '+v;const d=$('dice').cloneNode(true);d.removeAttribute('id');d.querySelectorAll('button').forEach(b=>b.disabled=true);
   w.append(d,el('p','',ok.length?`Gule felt viser hvor ${v} kan stå.`:`Du har ingen plass til ${v}. Kast om for å prøve å unngå bomkast.`));sheet(s,me.sheet,{hint:ok});
   bs=[big('Kast om igjen','Samme terninger, bare én gang',()=>api('roll'),ok.length?alt:'')];if(ok.length)bs.unshift(big('Behold '+v,'Så velger du felt',()=>api('keep')))}
@@ -168,7 +169,7 @@ function drawVote(b){const V=S.vote,by=V&&S.players.find(p=>p.id===V.by),kids=[]
  if(V){kids.push(el('p','grow',(V.type==='pause'?(by.id===S.me?'Du':by.name)+' ber om pause.':'Skal spillet fortsette?')+` ${V.yes} av ${V.need} ja-stemmer.`));if(S.canVote&&!V.voted)kids.push(btn('Ja',()=>api('vote',{yes:true})),btn('Nei',()=>api('vote',{yes:false}),'alt'))}
  else if(S.canVote)kids.push(btn(S.paused?'Be om å fortsette':'Be om pause',()=>api('ask'),S.paused?'':'alt'));
  b.replaceChildren(...kids);b.hidden=!kids.length}
-function clock(){if(!S||!S.players||['lobby','over'].includes(S.phase))return;const left=S.paused?S.left:Math.max(0,S.left-(performance.now()-got)),s=Math.ceil(left/1000);
+function clock(){if(!S||!S.players||!S.limit||['lobby','over'].includes(S.phase))return;const left=S.paused?S.left:Math.max(0,S.left-(performance.now()-got)),s=Math.ceil(left/1000);
  $('secs').textContent=S.paused?'Pause':s+' s';$('fill').style.width=Math.min(100,left/S.limit/10)+'%';$('time').classList.toggle('low',!S.paused&&s<=5);const ot=$('otime');if(ot){ot.textContent=s+' s';ot.classList.toggle('low',s<=5)}
  if(sel&&!S.paused&&S.phase==='place'&&!S.myPick&&left<900&&sent!==S.step){sent=S.step;api('pick',{move:sel})}}
 setInterval(clock,200);

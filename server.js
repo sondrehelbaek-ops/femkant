@@ -26,13 +26,13 @@ const sum = room => room.roll.reduce((a, b) => a + b, 0);
 const playing = room => ['choose', 'rolled', 'place'].includes(room.phase);
 // Claude og roboter stemmer ikke. Frakoblede spillere teller ikke med.
 const voters = room => room.players.filter(p => p.voter && online(room, p));
-function phase(room, name) { room.phase = name; room.left = room.limit * 1000; room.seq++; }
+function phase(room, name) { room.phase = name; room.left = room.limit ? room.limit * 1000 : Infinity; room.age = 0; room.seq++; } // limit 0 = ingen tidsbegrensning
 const host = room => room.players.find(p => p.kind === 'human');
 
 function view(room, me) {
   return { code: room.code, phase: room.phase, turn: room.players[room.turn]?.id, dice: room.dice, roll: room.roll, rerolled: room.rerolled,
     last: room.last && { value: room.last.value, by: room.last.by, pick: room.last.picks[me?.id] },
-    limit: room.limit, left: Math.max(0, room.left), paused: room.paused, canVote: !!me?.voter,
+    limit: room.limit, left: room.limit ? Math.max(0, room.left) : null, paused: room.paused, canVote: !!me?.voter && room.limit > 0,
     vote: room.vote && { type: room.vote.type, by: room.vote.by, yes: voters(room).filter(p => room.vote.yes.has(p.id)).length, need: Math.floor(voters(room).length / 2) + 1, voted: room.vote.yes.has(me?.id) || room.vote.no.has(me?.id) },
     step: room.step, host: host(room)?.id, me: me?.id, winners: room.winners,
     myPick: me?.pick || null,
@@ -95,7 +95,7 @@ function expire(room) {
 // De som ikke har plass til tallet, står over av seg selv etter et lite øyeblikk
 const stuck = (room, p) => !G.legal(p.sheet, room.dice, sum(room)).length;
 function autoPass(room) {
-  if (room.phase !== 'place' || room.limit * 1000 - room.left < AUTO) return false;
+  if (room.phase !== 'place' || room.age < AUTO) return false;
   const out = room.players.filter(p => !p.pick && stuck(room, p));
   for (const p of out) pick(room, p, null);
   return out.length > 0;
@@ -106,6 +106,7 @@ setInterval(() => {
   for (const room of rooms.values()) {
     if (!playing(room) || !room.conns.size) continue;
     let changed = false;
+    if (!room.paused) room.age += dt;
     if (room.vote && (room.vote.left -= dt) <= 0) { room.vote = null; changed = true; }
     if (room.paused) { if ((room.pauseLeft -= dt) <= 0) { room.paused = false; room.vote = null; room.left = Math.max(room.left, 5000); changed = true; } }
     else if ((room.left -= dt) <= 0) { expire(room); changed = true; }
@@ -137,13 +138,14 @@ const acts = {
   leave(room, me) { need(room.phase === 'lobby', 'Det går ikke nå.'); room.players = room.players.filter(p => p !== me); },
   start(room, me) { need(me === host(room), 'Bare den som laget rommet kan starte.'); need(['lobby', 'over'].includes(room.phase), 'Spillet er i gang.'); need(room.players.length > 1, 'Dere må være minst to.'); start(room); },
   lobby(room, me) { need(me === host(room) && room.phase === 'over', 'Det går ikke nå.'); phase(room, 'lobby'); },
-  limit(room, me, b) { need(me === host(room) && room.phase === 'lobby' && [15, 30, 60, 120].includes(b.s), 'Det går ikke nå.'); room.limit = b.s; },
+  limit(room, me, b) { need(me === host(room) && room.phase === 'lobby' && [0, 15, 30, 60, 120].includes(b.s), 'Det går ikke nå.'); room.limit = b.s; },
   roll(room, me, b) { need(me === room.players[room.turn], 'Det er ikke din tur.'); roll(room, b.dice); },
   keep(room, me) { need(me === room.players[room.turn] && room.phase === 'rolled', 'Det går ikke nå.'); phase(room, 'place'); },
   pick(room, me, b) { pick(room, me, b.move); },
   undo(room, me) { need(room.phase === 'place' && me.pick && !stuck(room, me), 'For sent å angre.'); me.pick = null; },
 ask(room, me) {
     need(me.voter, 'Claude er ikke med på avstemninger.'); need(playing(room) && !room.vote, 'Det går ikke nå.');
+    need(room.limit, 'Spillet har ingen tidsbegrensning, så dere trenger ikke pause.');
     need(room.paused || Date.now() - (me.asked || 0) > COOL, 'Du har nettopp spurt om pause. Vent litt.');
     if (!room.paused) me.asked = Date.now();
     room.vote = { type: room.paused ? 'resume' : 'pause', by: me.id, yes: new Set([me.id]), no: new Set(), left: VOTE }; countVote(room);
